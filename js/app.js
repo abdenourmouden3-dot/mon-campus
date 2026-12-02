@@ -887,6 +887,21 @@
       (S.hasDemo() ? '<button class="btn" data-action="remove-demo">Retirer les données de démo</button>' : '<button class="btn" data-action="load-demo">Charger des données de démo</button>') +
       '<button class="btn danger" data-action="wipe">Supprimer toutes mes données</button></div></section>';
 
+    // Synchronisation cloud (PC ↔ téléphone)
+    var CS = window.Cloud ? window.Cloud.status : { available: false };
+    var csLabel = { off: 'Non connecté', sync: 'Synchronisation…', ok: 'Synchronisé ✓', error: 'Erreur' }[CS.state] || '';
+    html = html.replace('</p></div></div>', '</p></div></div>' +
+      '<section class="card" style="border:2px solid var(--accent)"><div class="card-head"><h2>☁️ Synchronisation PC ↔ téléphone</h2><span class="badge ' + (CS.state === 'ok' ? 'ok' : CS.state === 'error' ? 'late' : '') + '">' + esc(csLabel) + '</span></div>' +
+      (!CS.available ? '<p class="notice warn">Module de synchronisation indisponible.</p>'
+        : CS.user
+          ? '<p>Connecté avec <strong>' + esc(CS.user.email) + '</strong>. Vos données sont les mêmes sur tous les appareils où vous êtes connecté.</p>' +
+            (CS.lastSync ? '<p style="color:var(--muted);font-size:.88rem;margin-top:4px">Dernière synchronisation : ' + esc(CS.lastSync.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })) + '</p>' : '') +
+            (CS.error ? '<p class="notice warn" style="margin-top:8px">' + esc(CS.error) + '</p>' : '') +
+            '<div class="actions" style="margin-top:10px"><button class="btn" data-action="cloud-now">Synchroniser maintenant</button><button class="btn ghost" data-action="cloud-out">Se déconnecter</button></div>'
+          : '<p>Connectez-vous avec votre compte Google sur le PC <strong>et</strong> sur le téléphone : vos cours, tâches, programme, notes… seront les mêmes partout.</p>' +
+            '<ul class="plain"><li>Vos données vont dans <strong>votre</strong> projet Firebase (serveurs de Google à Madrid), et seul votre compte peut les lire.</li><li>Pas synchronisés : les fichiers de la Banque (PDF, photos) et le lien secret Studium.</li></ul>' +
+            '<div class="actions" style="margin-top:10px"><button class="btn primary" data-action="cloud-in">Se connecter avec Google</button></div>') +
+      '</section>');
     var B = ui.backup;
     var notifState = !('Notification' in window) ? 'unsupported' : Notification.permission;
     html += '<section class="card"><h2>💾 Sauvegarde automatique</h2>' +
@@ -2129,6 +2144,11 @@
       case 'timer-reset': return timerControl('reset');
       case 'timer-skip': return timerControl('skip');
       case 'cal-mode': ui.calMode = d.mode; return render();
+      case 'cloud-in': return window.Cloud.signIn();
+      case 'cloud-out':
+        if (confirm('Se déconnecter ? Vos données restent sur cet appareil, mais ne se synchroniseront plus.')) window.Cloud.signOut();
+        return;
+      case 'cloud-now': window.Cloud.syncNow(); return toast('Synchronisation lancée.');
       case 'todo-add': return addTodo();
       case 'prep-add': return editPrepDay();
       case 'new-card': return editCard();
@@ -2243,6 +2263,9 @@
 
   /* ---------- Démarrage ---------- */
   route();
+
+  // État de la synchro cloud : on rafraîchit la page Données quand il change.
+  if (window.Cloud) window.Cloud.onChange(function () { if (ui.view === 'parametres' && !modal.open) render(); });
 
   // Données partagées du PC : chargées au lancement, puis à chaque retour sur la fenêtre et toutes les minutes.
   S.onConflict = function () { toast('Données mises à jour depuis une autre fenêtre. Refaites votre dernière modification si elle manque.'); };

@@ -74,9 +74,20 @@
     } catch (e) { /* stockage plein ou désactivé : le fichier du PC reste la référence */ }
   }
   function notify() { listeners.forEach(function (fn) { fn(); }); }
+  // Appelés à chaque modification venant de cet appareil (ou du fichier du PC) : sert à la synchro cloud.
+  var changeHooks = [];
+  function fireChange() { changeHooks.forEach(function (fn) { try { fn(); } catch (e) { /* ignore */ } }); }
   function adopt(text) {
     state = normalize(JSON.parse(text));
     cacheLocal();
+    notify();
+    fireChange();
+  }
+  // Données reçues du cloud (autre appareil) : on les garde ici et dans le fichier du PC, sans les renvoyer au cloud.
+  function adoptCloud(data) {
+    state = normalize(data);
+    cacheLocal();
+    push();
     notify();
   }
 
@@ -133,6 +144,7 @@
     cacheLocal();
     push();
     notify();
+    fireChange();
   }
 
   function uid() {
@@ -228,7 +240,9 @@
     get state() { return state; },
     save: save,
     // Enregistre sans redessiner l'écran (utile pendant la saisie d'un texte).
-    saveSilent: function () { cacheLocal(); push(); },
+    saveSilent: function () { cacheLocal(); push(); fireChange(); },
+    adoptCloud: adoptCloud,
+    onLocalChange: function (fn) { changeHooks.push(fn); },
     pull: pull,
     sync: sync,
     uid: uid,
