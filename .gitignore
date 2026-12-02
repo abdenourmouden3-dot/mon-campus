@@ -1,0 +1,12 @@
+# Données personnelles et secrets : ne jamais versionner
+*.ics
+mon-campus-sauvegarde-*.json
+.env
+.env.*
+*.token
+
+# Réglages locaux de l'assistant (chemins de ce PC)
+.claude/
+
+# Notes personnelles (restent sur ce PC, pas publiées)
+README.md
