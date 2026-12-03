@@ -2311,6 +2311,6 @@
 
   // Installation comme application (uniquement via le serveur local, pas en fichier).
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('sw.js').catch(function () { /* facultatif */ });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (r) { r.update(); }).catch(function () { /* facultatif */ });
   }
 })();
