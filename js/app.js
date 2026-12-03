@@ -469,6 +469,21 @@
       return html;
     }
 
+    // Heures étudiées (suivi + minuteur)
+    var fmtH = function (m) { m = Math.round(m); var h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + String(r).padStart(2, '0') : '') : r + ' min'; };
+    var wd = (new Date().getDay() + 6) % 7, wFrom = addDays(t, -wd);
+    var minToday = 0, minWeek = 0, minAll = 0;
+    st.habits.forEach(function (h) {
+      var m = Number(h.study) || 0; if (!m) return;
+      minAll += m; if (h.date >= wFrom && h.date <= t) minWeek += m; if (h.date === t) minToday += m;
+    });
+    var goalMin = dailyCfg().goalHours * 60;
+    var pct = goalMin ? Math.min(100, minToday / goalMin * 100) : 0;
+    html += '<section class="card" style="margin-bottom:16px"><p style="font-size:1.1rem;margin:0">📚 Aujourd\'hui, vous avez étudié <strong>' + fmtH(minToday) + '</strong>' +
+      (goalMin ? ' sur ' + fmtH(goalMin) + (minToday >= goalMin ? ' — objectif atteint 🎉' : '') : '') + '.</p>' +
+      '<p style="margin:6px 0 10px;color:var(--muted)">Cette semaine : <strong>' + fmtH(minWeek) + '</strong> · Au total : <strong>' + fmtH(minAll) + '</strong></p>' +
+      (goalMin ? '<div class="progress"><i style="width:' + pct + '%"></i></div>' : '') + '</section>';
+
     html += '<div class="stats">' +
       '<a class="card stat" href="#taches" style="text-decoration:none;color:inherit"><strong>' + openTasks.length + '</strong><span>tâches à faire</span></a>' +
       '<a class="card stat" href="#taches" style="text-decoration:none;color:inherit"><strong style="color:' + (late.length ? 'var(--danger)' : 'inherit') + '">' + late.length + '</strong><span>en retard</span></a>' +
