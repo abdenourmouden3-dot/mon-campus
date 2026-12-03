@@ -459,6 +459,18 @@
       '<div class="actions"><button class="btn primary" data-action="new-task">+ Tâche</button><button class="btn" data-action="new-event">+ Événement</button></div></div>';
     html += demoNotice() + remindersBanner();
 
+    // Pas connecté au compte Google : les données du PC ne peuvent pas arriver ici.
+    var CSt = window.Cloud && window.Cloud.status;
+    if (CSt && CSt.available && !CSt.user && !S.sync.served) {
+      html += '<section class="card" style="margin-bottom:16px;border:2px solid var(--primary)"><h2>☁️ Connectez-vous pour voir vos données</h2>' +
+        '<p style="margin:6px 0 12px;color:var(--muted)">Vos cours, tâches et votre programme sont dans votre compte. Connectez-vous avec le même compte Google que sur le PC.</p>' +
+        '<button class="btn primary" data-action="cloud-in" style="width:100%">Se connecter avec Google</button></section>';
+    } else if (CSt && CSt.user && CSt.state === 'sync' && isEmpty) {
+      html += '<section class="card" style="margin-bottom:16px"><p>⏳ Récupération de vos données…</p></section>';
+    } else if (CSt && CSt.state === 'error' && CSt.error) {
+      html += '<section class="card" style="margin-bottom:16px;border:2px solid var(--danger)"><p>⚠️ ' + esc(CSt.error) + '</p></section>';
+    }
+
     if (isEmpty) {
       html += '<div class="card"><h2>Bienvenue dans votre espace étudiant</h2><p style="margin-top:6px;color:var(--muted)">Pour commencer :</p>' +
         '<ol class="steps"><li><a href="#cours">Ajoutez vos cours</a> (nom, professeur, horaires).</li>' +
@@ -2280,7 +2292,7 @@
   route();
 
   // État de la synchro cloud : on rafraîchit la page Données quand il change.
-  if (window.Cloud) window.Cloud.onChange(function () { if (ui.view === 'parametres' && !modal.open) render(); });
+  if (window.Cloud) window.Cloud.onChange(function () { if ((ui.view === 'parametres' || ui.view === 'accueil') && !modal.open) render(); });
 
   // Données partagées du PC : chargées au lancement, puis à chaque retour sur la fenêtre et toutes les minutes.
   S.onConflict = function () { toast('Données mises à jour depuis une autre fenêtre. Refaites votre dernière modification si elle manque.'); };

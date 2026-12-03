@@ -126,10 +126,14 @@
     var provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     return auth.signInWithPopup(provider).catch(function (err) {
-      if (err && err.code === 'auth/popup-blocked') alert('Le navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres pop-up pour ce site puis réessayez.');
-      else if (err && err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') alert('Connexion impossible : ' + (err.code || err.message));
+      // Fenêtre bloquée (fréquent sur téléphone ou en mode application) : on passe par une redirection.
+      if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) return auth.signInWithRedirect(provider);
+      if (err && err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') alert('Connexion impossible : ' + (err.code || err.message));
     });
   }
+  // Retour d'une connexion par redirection
+  auth.getRedirectResult().catch(function (err) { status.error = 'Connexion impossible : ' + (err.code || err.message); status.state = 'error'; notify(); });
+
   function signOut() { return auth.signOut(); }
 
   window.Cloud = {
